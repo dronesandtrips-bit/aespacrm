@@ -1,3 +1,4 @@
+import { clientReminderTimes } from "@/lib/reminder-schedule";
 // POST /api/public/calendar/create-event
 // Cria um evento no Google Calendar da conta conectada (jehahn38@gmail.com)
 // via Lovable Connector Gateway. Aditivo: não toca em nenhum fluxo existente.
@@ -151,7 +152,10 @@ export const Route = createFileRoute("/api/public/calendar/create-event")({
           };
           const rows: any[] = [];
           if (parsed.contactPhone) {
-            rows.push({ ...base, target: "client", phone: parsed.contactPhone.replace(/\D/g, "") });
+            const clientPhone = parsed.contactPhone.replace(/\D/g, "");
+            for (const t of clientReminderTimes(start, parsed.reminderMinutes!)) {
+              rows.push({ ...base, remind_at: t.toISOString(), target: "client", phone: clientPhone });
+            }
           }
           if (parsed.ownerPhone) {
             rows.push({ ...base, target: "owner", phone: parsed.ownerPhone.replace(/\D/g, "") });

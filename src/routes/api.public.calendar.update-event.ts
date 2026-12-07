@@ -1,3 +1,4 @@
+import { clientReminderTimes } from "@/lib/reminder-schedule";
 // POST /api/public/calendar/update-event
 // Edita um compromisso existente no Google Agenda e reajusta os lembretes
 // pendentes (mantendo a antecedência escolhida originalmente).
@@ -163,9 +164,15 @@ export const Route = createFileRoute("/api/public/calendar/update-event")({
               const rows: any[] = [];
               const clientPhone = (parsed.contactPhone ?? "").replace(/\D/g, "");
               const ownerPhone = (parsed.ownerPhone ?? "").replace(/\D/g, "");
-              if (clientPhone) rows.push({ ...base, target: "client", phone: clientPhone });
-              if (ownerPhone) rows.push({ ...base, target: "owner", phone: ownerPhone });
-              if (rows.length && remindAt.getTime() > Date.now()) {
+              if (clientPhone) {
+                for (const t of clientReminderTimes(start, minutes)) {
+                  rows.push({ ...base, remind_at: t.toISOString(), target: "client", phone: clientPhone });
+                }
+              }
+              if (ownerPhone && remindAt.getTime() > Date.now()) {
+                rows.push({ ...base, target: "owner", phone: ownerPhone });
+              }
+              if (rows.length) {
                 const { error: insErr } = await sb
                   .from("crm_appointment_reminders")
                   .insert(rows);
