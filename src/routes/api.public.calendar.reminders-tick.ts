@@ -12,56 +12,9 @@ import {
   PUBLIC_CORS,
   jsonResponse,
 } from "@/integrations/supabase/server";
+import { buildReminderText } from "@/lib/reminder-message";
 
 const INSTANCE = "zapcrm";
-
-function formatDate(startAt: string) {
-  return new Date(startAt).toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "America/Sao_Paulo",
-  });
-}
-
-function formatTime(startAt: string) {
-  return new Date(startAt).toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
-  });
-}
-
-function buildText(r: any) {
-  const data = formatDate(r.start_at);
-  const hora = formatTime(r.start_at);
-  if (r.target === "owner") {
-    return [
-      `⏰ *Lembrete de compromisso*`,
-      ``,
-      `📌 ${r.title}`,
-      `📅 ${data} às ${hora}`,
-      r.contact_name ? `👤 Cliente: ${r.contact_name}` : "",
-      r.location ? `📍 Endereço: ${r.location}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-  }
-  return [
-    `Olá${r.contact_name ? ` ${r.contact_name}` : ""}! 👋`,
-    ``,
-    `Passando para lembrar do nosso compromisso:`,
-    ``,
-    `📌 *${r.title}*`,
-    `📅 ${data}`,
-    `🕘 ${hora}`,
-    r.location ? `📍 ${r.location}` : "",
-    ``,
-    `Responda *SIM* para confirmar ou *NÃO* para cancelar.`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
 
 export const Route = createFileRoute("/api/public/calendar/reminders-tick")({
   server: {
@@ -98,7 +51,7 @@ export const Route = createFileRoute("/api/public/calendar/reminders-tick")({
             const res = await fetch(`${apiUrl}/message/sendText/${INSTANCE}`, {
               method: "POST",
               headers: { apikey: apiKey, "Content-Type": "application/json" },
-              body: JSON.stringify({ number, text: buildText(r) , linkPreview: false }),
+              body: JSON.stringify({ number, text: buildReminderText(r) , linkPreview: false }),
             });
             const body = await res.text();
             if (!res.ok) throw new Error(`Evolution [${res.status}]: ${body.slice(0, 300)}`);
