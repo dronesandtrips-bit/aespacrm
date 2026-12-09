@@ -1,3 +1,15 @@
+import logoAsset from "@/assets/logo_aespa_recibo.png.asset.json";
+import signatureAsset from "@/assets/assinatura_jones.png.asset.json";
+
+async function toDataUrl(url: string): Promise<string | null> {
+  try {
+    const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return "data:image/png;base64," + btoa(bin);
+  } catch { return null; }
+}
+
 // Dados oficiais da Aespa e geração do PDF de recibo (somente no navegador).
 export const COMPANY = {
   razao: "AESPA Ind. Eletrônica Ltda - ME",
@@ -61,10 +73,10 @@ export async function buildReceiptPdf(d: ReceiptData): Promise<Blob> {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const W = 210, M = 18;
   doc.setDrawColor(30, 64, 175); doc.setLineWidth(0.8); doc.rect(M - 6, 12, W - 2 * (M - 6), 150);
-  doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(30, 64, 175);
-  doc.text("AESPA", M, 26);
+  const [logo, sign] = await Promise.all([toDataUrl(logoAsset.url), toDataUrl(signatureAsset.url)]);
+  if (logo) doc.addImage(logo, "PNG", M, 16, 32, 30);
+  else { doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(30, 64, 175); doc.text("AESPA", M, 26); }
   doc.setFontSize(9); doc.setTextColor(60); doc.setFont("helvetica", "normal");
-  doc.text(COMPANY.fantasia, M, 31);
   const right = [COMPANY.razao, `CNPJ: ${COMPANY.cnpj}`, COMPANY.endereco, COMPANY.cidade, `${COMPANY.telefone} · ${COMPANY.email}`, COMPANY.site];
   right.forEach((t, i) => doc.text(t, W - M, 20 + i * 4.3, { align: "right" }));
   doc.setDrawColor(200); doc.setLineWidth(0.3); doc.line(M, 48, W - M, 48);
@@ -77,6 +89,7 @@ export async function buildReceiptPdf(d: ReceiptData): Promise<Blob> {
   doc.text(doc.splitTextToSize(corpo, W - 2 * M), M, 80, { lineHeightFactor: 1.6 });
   doc.text("Para maior clareza, firmo(amos) o presente recibo.", M, 112);
   doc.text(`Caxias do Sul, ${d.data.getDate()} de ${MESES[d.data.getMonth()]} de ${d.data.getFullYear()}.`, W - M, 126, { align: "right" });
+  if (sign) doc.addImage(sign, "PNG", W / 2 - 25, 131, 50, 16.3);
   doc.setDrawColor(80); doc.line(W / 2 - 40, 148, W / 2 + 40, 148);
   doc.setFontSize(10); doc.text(COMPANY.responsavel, W / 2, 153, { align: "center" });
   doc.text(`${COMPANY.razao} · CNPJ ${COMPANY.cnpj}`, W / 2, 158, { align: "center" });
