@@ -19,6 +19,7 @@ Calendar closure uses owner-scoped crm_app_secrets entries with per-event compar
 Proposal owner alerts use immutable first-send tracking and unique per-proposal/kind reservations in crm_app_secrets, processed by bounded round-robin in bulk-tick; resolve only zapcrm's owner, never retry uncertain sends or mutate client automation, and exclude pre-activation historical alerts.
 Agenda digest links open the validated pending view and preserve that destination through login; link visits never mutate appointments, which remain behind existing authenticated action buttons.
 Agenda refreshes keep the loaded calendar mounted, serialize requests, and suppress background-only error toasts; this preserves week navigation and scroll without changing calendar or reminder logic.
+Agenda deletion controls reuse the existing authenticated calendar delete endpoint and require explicit confirmation; remove local event and closure entries only after success to preserve existing scheduling flows.
 Watchdog recovery guidance uses a shared status policy: confirmed logout offers QR reconnection, while silence requires reception verification; inactivity alone does not establish session loss.
 Client appointment reminders come from src/lib/reminder-schedule.ts: bookings more than 24h ahead get an extra eve reminder (24h before) plus the chosen lead; owner keeps one reminder, so long-range bookings are confirmed a day early. Reminder text is composed in src/lib/reminder-message.ts, which prefixes a bold day-ahead notice when the event falls on a later São Paulo calendar day.
 

@@ -43,6 +43,14 @@ import { AgendaWeekView } from "@/components/AgendaWeekView";
 import { contactsDb, type Contact } from "@/lib/db";
 import { unresolved, closureDate, agendaEntryView, type ClosureEvent, type ClosureStatus } from "@/lib/agenda-closure";
 import { Switch } from "@/components/ui/switch";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 
 const DEFAULT_OWNER_PHONE = "5554991495959";
@@ -120,6 +128,7 @@ function AgendaPage() {
 
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [simulating, setSimulating] = useState(false);
 
@@ -363,8 +372,8 @@ function AgendaPage() {
     }
   };
 
-  const handleDelete = async (e: CalEvent) => {
-    if (!window.confirm(`Cancelar "${e.title}"? O evento sai do Google Agenda.`)) return;
+  const handleDelete = async (e: { id: string; title: string }) => {
+    if (deletingId) return;
     setDeletingId(e.id);
     try {
       const res = await authFetch("/api/public/calendar/delete-event", {
@@ -374,10 +383,13 @@ function AgendaPage() {
       });
       const json = await res.json().catch(() => ({}) as any);
       if (!res.ok || json?.ok === false) throw new Error(json?.error ?? res.statusText);
-      toast.success("Compromisso cancelado");
+      toast.success("Compromisso excluído");
       setEvents((prev) => prev.filter((x) => x.id !== e.id));
+      setClosures((prev) => prev.filter((x) => x.eventId !== e.id));
+      setEditing((prev) => prev?.id === e.id ? null : prev);
+      setDeleteTarget(null);
     } catch (err: any) {
-      toast.error(`Falha ao cancelar: ${err?.message ?? String(err)}`);
+      toast.error(`Falha ao excluir: ${err?.message ?? String(err)}`);
     } finally {
       setDeletingId(null);
     }
@@ -506,8 +518,10 @@ function AgendaPage() {
           size="sm"
           variant="ghost"
           className="text-destructive"
-          disabled={deletingId === e.id}
-          onClick={() => handleDelete(e)}
+          aria-label={`Excluir compromisso: ${e.title}`}
+          title="Excluir compromisso"
+          disabled={Boolean(deletingId)}
+          onClick={() => setDeleteTarget(e)}
         >
           {deletingId === e.id ? (
             <Loader2 className="size-4 animate-spin" />
@@ -590,6 +604,7 @@ function AgendaPage() {
                   if (full) openEdit(full);
                 }}><Pencil className="size-4" />Reagendar</Button>
                 <Button size="sm" variant="outline" disabled={closureBusy === e.eventId} onClick={() => void changeClosure(e.eventId, "no_show")}>Não compareceu</Button>
+                <Button size="sm" variant="ghost" className="text-destructive" aria-label={`Excluir compromisso: ${e.title}`} title="Excluir compromisso" disabled={Boolean(deletingId) || closureBusy === e.eventId} onClick={() => setDeleteTarget({ id: e.eventId, title: e.title })}><Trash2 className="size-4" /></Button>
               </div>
             </div>
           ))}
@@ -799,6 +814,7 @@ function AgendaPage() {
           </div>
 
           <DialogFooter className="sticky bottom-0 -mx-4 gap-2 border-t border-border bg-background px-4 pb-[max(0rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0 sm:pb-0">
+            {editing && <Button variant="ghost" className="text-destructive sm:mr-auto" aria-label="Excluir compromisso" title="Excluir compromisso" disabled={saving || Boolean(deletingId)} onClick={() => { if (editing) setDeleteTarget(editing); }}><Trash2 className="size-4" /><span className="sm:sr-only">Excluir</span></Button>}
             {editing && editing.end && new Date(editing.end).getTime() <= Date.now() && <Button variant="outline" disabled={Boolean(closureBusy)} onClick={() => { if (editing) void changeClosure(editing.id, "completed"); }}><CheckCircle2 className="size-4" />Concluir</Button>}
             <Button
               variant="ghost"
@@ -821,6 +837,23 @@ function AgendaPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open && !deletingId) setDeleteTarget(null); }}>
+        <AlertDialogContent className="w-[calc(100%-2rem)] sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir compromisso?</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              O compromisso “{deleteTarget?.title}” será removido do Google Agenda e seus lembretes pendentes serão cancelados. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <Button variant="outline" disabled={Boolean(deletingId)} onClick={() => setDeleteTarget(null)}>Voltar</Button>
+            <Button variant="destructive" disabled={Boolean(deletingId)} onClick={() => { if (deleteTarget) void handleDelete(deleteTarget); }}>
+              {deletingId ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              {deletingId ? "Excluindo…" : "Excluir compromisso"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
