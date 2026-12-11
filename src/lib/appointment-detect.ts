@@ -89,7 +89,7 @@ function nowInSaoPaulo(now: Date) {
 function extractTime(text: string): { hh: number; mm: number } | null {
   // "14h", "14h30", "14:30", "às 14", "as 9 horas"
   const m =
-    text.match(/(\d{1,2})\s*(?:h|:)\s*(\d{2})\b/) ||
+    text.match(/(\d{1,2})\s*(?:h|:)\s*(\d{2})(?!\d)/) ||
     text.match(/(\d{1,2})\s*h\b/) ||
     text.match(/\b(?:às|as)\s+(\d{1,2})(?!\d)\s*(?:horas?)?\b/);
   if (!m) return null;
