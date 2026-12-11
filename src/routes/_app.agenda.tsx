@@ -121,6 +121,8 @@ function AgendaPage() {
   const [closures, setClosures] = useState<ClosureEvent[]>([]);
   const [digestEnabled, setDigestEnabled] = useState(false);
   const [closureError, setClosureError] = useState("");
+  const [bookingNotices, setBookingNotices] = useState<Array<{ id: string; kind: string; title?: string | null; start?: string | null; error?: string | null }>>([]);
+  const [noticeBusy, setNoticeBusy] = useState<string | null>(null);
   const [closureBusy, setClosureBusy] = useState<string | null>(null);
   const [lastDigest, setLastDigest] = useState<{ state: string; error?: string } | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
@@ -159,6 +161,7 @@ function AgendaPage() {
         setClosures(closureJson.events ?? []);
         setDigestEnabled(Boolean(closureJson.enabled));
         setLastDigest(closureJson.lastDigest ?? null);
+        setBookingNotices(closureJson.bookingNotices ?? []);
         setClosureError("");
       } else setClosureError(closureJson.error ?? "Não foi possível carregar o fechamento.");
     } catch (e: any) {
@@ -188,6 +191,20 @@ function AgendaPage() {
       await load();
     } catch (error) { toast.error(String(error)); }
     finally { setClosureBusy(null); }
+  };
+  const handleNotice = async (id: string, op: "resend" | "dismiss") => {
+    setNoticeBusy(id);
+    try {
+      const res = await authFetch("/api/public/calendar/closure", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "notice", id, op }) });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error);
+      if (op === "resend") {
+        if (json.notice?.error) toast.error(`Reenvio falhou: ${json.notice.error}`);
+        else toast.success("Aviso reenviado para o seu WhatsApp");
+      }
+      await load(true);
+    } catch (error) { toast.error(String(error)); }
+    finally { setNoticeBusy(null); }
   };
   const configureDigest = async (enabled: boolean) => {
     setClosureBusy("config");
@@ -585,6 +602,24 @@ function AgendaPage() {
         <Switch id="agenda-digest" checked={digestEnabled} disabled={Boolean(closureError) || closureBusy === "config"} onCheckedChange={enabled => void configureDigest(enabled)} />
       </div>
       {closureError && <p className="text-sm text-destructive">{closureError}</p>}
+      {bookingNotices.length > 0 && (
+        <section role="alert" className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+          <h2 className="text-sm font-semibold text-destructive">Avisos de pré-agendamento do Robô com problema</h2>
+          {bookingNotices.map((n) => (
+            <div key={n.id} className="flex flex-col gap-2 border-t border-destructive/20 pt-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 break-words">
+                <p className="font-medium">{n.kind === "booking_failed" ? "Compromisso NÃO foi criado" : "Compromisso criado, mas o aviso não chegou no seu WhatsApp"} · {n.title ?? ""}{n.start ? ` · ${new Date(n.start).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}` : ""}</p>
+                <p className="text-muted-foreground">Erro: {n.error ?? "desconhecido"}</p>
+                <p className="text-muted-foreground">{n.kind === "booking_failed" ? "Crie o compromisso manualmente com o botão Novo e confirme com o cliente." : "O compromisso está na agenda com “(a confirmar)”. Você pode reenviar o aviso."}</p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <Button size="sm" variant="outline" disabled={noticeBusy === n.id} onClick={() => void handleNotice(n.id, "resend")}>Reenviar aviso</Button>
+                <Button size="sm" variant="ghost" disabled={noticeBusy === n.id} onClick={() => void handleNotice(n.id, "dismiss")}>Resolvido</Button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
       {lastDigest?.state === "unresolved" && <p className="text-sm text-destructive">O último resumo não teve envio confirmado. Não será reenviado automaticamente; seus compromissos continuam pendentes.</p>}
       {loading ? (
         <Card className="p-6 text-sm text-muted-foreground">Carregando compromissos…</Card>

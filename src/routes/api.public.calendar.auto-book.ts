@@ -300,11 +300,11 @@ export const Route = createFileRoute("/api/public/calendar/auto-book")({
           }
         }
 
-        // Aviso imediato ao dono (best-effort)
+        // Aviso imediato ao dono. Falha fica registrada e aparece na Agenda
+        // (sem reenvio automático: WhatsApp não é idempotente).
         let ownerNotified = false;
-        const apiUrl = process.env.EVOLUTION_API_URL?.trim().replace(/\/+$/, "");
-        const apiKey = process.env.EVOLUTION_API_KEY?.trim();
-        if (apiUrl && apiKey && ownerPhone) {
+        let ownerNoticeError: string | null = null;
+        if (ownerPhone) {
           const msg = [
             "🤖 *O Robô marcou um horário (a confirmar)*",
             ``,
@@ -322,17 +322,15 @@ export const Route = createFileRoute("/api/public/calendar/auto-book")({
           ]
             .filter(Boolean)
             .join("\n");
-          try {
-            const r = await fetch(`${apiUrl}/message/sendText/${INSTANCE}`, {
-              method: "POST",
-              headers: { apikey: apiKey, "Content-Type": "application/json" },
-              body: JSON.stringify({ number: ownerPhone, text: msg , linkPreview: false }),
-            });
-            ownerNotified = r.ok;
-            if (!r.ok) console.error(`[auto-book] aviso ao dono falhou [${r.status}]`);
-          } catch (e: any) {
-            console.error(`[auto-book] aviso ao dono: ${e?.message ?? String(e)}`);
-          }
+          const { sendOwnerText, recordNotice } = await import("@/server/autobook-notice.server");
+          const r = await sendOwnerText(ownerPhone, msg);
+          ownerNotified = r.ok;
+          ownerNoticeError = r.error ?? null;
+          if (!r.ok) console.error(`[auto-book] aviso ao dono falhou: ${r.error}`);
+          await recordNotice(sb, userId, {
+            state: r.ok ? "sent" : "failed", kind: "booked", text: msg, phone: ownerPhone,
+            title: baseTitle, start: start.toISOString(), eventId: data?.id ?? null, error: r.error ?? null,
+          });
         }
 
         return jsonResponse({
@@ -343,6 +341,7 @@ export const Route = createFileRoute("/api/public/calendar/auto-book")({
           pending: true,
           remindersCreated,
           ownerNotified,
+          ownerNoticeError,
         });
       },
     },

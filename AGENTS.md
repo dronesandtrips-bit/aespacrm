@@ -25,3 +25,4 @@ Appointment reminders use separate clientReminderTimes and ownerReminderTimes in
 
 - Receipts are generated client-side with jsPDF from src/lib/receipt.ts (company data constants there); no server or database writes, so the chat header button cannot affect messaging flows.
 Robot visit pre-booking (kind="visita" in availability/auto-book) uses pure rules in src/lib/visit-rules.ts: morning 08:30–11:30 weekdays only, 1h buffer around existing events, fee only when route distance from HQ > 8 km and accepted before booking; distance via src/server/visit-distance.server.ts (Nominatim + OSRM, straight-line ×1.3 fallback). Default availability/auto-book behaviour stays unchanged for existing callers.
+Pre-booking owner notices are recorded in crm_app_secrets (AUTOBOOK_NOTICE_*) via src/server/autobook-notice.server.ts and shown in the Agenda; failures are never auto-resent (WhatsApp sends are not idempotent), only manual resend.
