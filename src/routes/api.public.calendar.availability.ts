@@ -36,6 +36,25 @@ export const Route = createFileRoute("/api/public/calendar/availability")({
           const v = Number(url.searchParams.get(k));
           return Number.isFinite(v) && v > 0 ? v : d;
         };
+        // ?kind=visita: orçamentos/visitas só de manhã (08:30–11:30) com 1h de folga.
+        if (url.searchParams.get("kind") === "visita") {
+          try {
+            const { getBusyBlocks, spDayStart } = await import("@/lib/calendar-availability.server");
+            const { visitSlots } = await import("@/lib/visit-rules");
+            const days = Math.min(num("days", 10), 30);
+            const earliest = spDayStart(Date.now(), url.searchParams.has("lead") ? num("lead", 1) : 1);
+            const busy = await getBusyBlocks(
+              new Date(earliest - 86_400_000).toISOString(),
+              new Date(earliest + (days + 1) * 86_400_000).toISOString(),
+            );
+            const slots = visitSlots(busy, earliest, days, { limit: num("limit", 6) });
+            const fmt = (s: string) =>
+              new Date(s).toLocaleString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+            return jsonResponse({ ok: true, kind: "visita", slots, preferredSlots: slots, slotsLocal: slots.map(fmt) });
+          } catch (e: any) {
+            return jsonResponse({ ok: false, error: e?.message ?? String(e) }, 500);
+          }
+        }
         try {
           const { findFreeSlots } = await import("@/lib/calendar-availability.server");
           const { slots, preferredSlots, busy } = await findFreeSlots({

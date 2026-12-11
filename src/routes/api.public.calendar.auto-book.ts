@@ -51,6 +51,11 @@ const BodySchema = z.object({
   allowConflict: z.boolean().optional(),
   // true = permite agendar no mesmo dia (padrão: exige 1 dia de antecedência)
   allowSameDay: z.boolean().optional(),
+  // "visita" = orçamento/visita técnica: só manhã 08:30–11:30 e 1h de folga
+  kind: z.enum(["visita"]).optional(),
+  // distância informada pelo visit-quote e aceite da taxa (> 8 km)
+  distanceKm: z.number().min(0).max(2000).optional(),
+  visitFeeAccepted: z.boolean().optional(),
 
 });
 
@@ -130,6 +135,34 @@ export const Route = createFileRoute("/api/public/calendar/auto-book")({
           console.error(`[auto-book] checagem de antecedência: ${e?.message ?? String(e)}`);
         }
 
+
+        // ── Regras de visita técnica (aditivo: só quando kind="visita") ────
+        if (body.kind === "visita") {
+          const rules = await import("@/lib/visit-rules");
+          const dur = body.durationMinutes ?? 60;
+          if (body.distanceKm !== undefined && rules.visitFee(body.distanceKm).required && body.visitFeeAccepted !== true) {
+            return jsonResponse({ ok: false, error: "cliente ainda não aceitou a taxa de visita técnica", feeRequired: true, feeAmount: rules.VISIT_FEE_BRL }, 422);
+          }
+          let busy: { start: string; end: string }[] = [];
+          try {
+            const { getBusyBlocks } = await import("@/lib/calendar-availability.server");
+            busy = await getBusyBlocks(new Date(start.getTime() - 86_400_000).toISOString(), new Date(start.getTime() + 86_400_000).toISOString());
+          } catch (e: any) {
+            console.error(`[auto-book] agenda visita: ${e?.message ?? String(e)}`);
+          }
+          if (!rules.isVisitTime(start.toISOString(), dur) || (!body.allowConflict && rules.conflictsWithBuffer(start.toISOString(), dur, busy))) {
+            let slots: string[] = [];
+            try {
+              const { spDayStart, getBusyBlocks } = await import("@/lib/calendar-availability.server");
+              const earliest = spDayStart(Date.now(), 1);
+              const wide = await getBusyBlocks(new Date(earliest).toISOString(), new Date(earliest + 11 * 86_400_000).toISOString());
+              slots = rules.visitSlots(wide, earliest, 10, { limit: 5 });
+            } catch {
+              /* sugestões são opcionais */
+            }
+            return jsonResponse({ ok: false, error: "horário fora da manhã de visitas ou sem 1h de folga", conflict: true, suggestions: slots, suggestionsLocal: slots.map((s) => formatWhen(s)) }, 409);
+          }
+        }
 
         const sb = getSupabaseAdmin();
 
@@ -278,7 +311,12 @@ export const Route = createFileRoute("/api/public/calendar/auto-book")({
             `📌 ${baseTitle}`,
             `📅 ${formatWhen(start.toISOString())}`,
             body.name ? `👤 Cliente: ${body.name} (${phone})` : `👤 Cliente: ${phone}`,
-            body.location ? `📍 Endereço: ${body.location}` : "",
+            body.location
+              ? `📍 Endereço: ${body.location}${body.distanceKm !== undefined ? ` (~${Math.round(body.distanceKm)} km)` : ""}`
+              : "",
+            body.distanceKm !== undefined && body.distanceKm > 8
+              ? `💰 Taxa de visita informada: R$ 125,00 (${body.visitFeeAccepted ? "aceita pelo cliente" : "aceite não registrado"})`
+              : "",
             "",
             "Confirme ou ajuste na tela Agenda do CRM. O cliente ainda não recebeu nada.",
           ]

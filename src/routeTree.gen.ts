@@ -60,6 +60,7 @@ import { Route as ApiPublicCalendarDetectTestRouteImport } from './routes/api.pu
 import { Route as ApiPublicCalendarEventsRouteImport } from './routes/api.public.calendar.events'
 import { Route as ApiPublicCalendarRemindersTickRouteImport } from './routes/api.public.calendar.reminders-tick'
 import { Route as ApiPublicCalendarUpdateEventRouteImport } from './routes/api.public.calendar.update-event'
+import { Route as ApiPublicCalendarVisitQuoteRouteImport } from './routes/api.public.calendar.visit-quote'
 import { Route as ApiPublicCleanupGroupsRouteImport } from './routes/api.public.cleanup.groups'
 import { Route as ApiPublicContactsBlacklistToggleRouteImport } from './routes/api.public.contacts.blacklist-toggle'
 import { Route as ApiPublicContactsCleanupRouteImport } from './routes/api.public.contacts.cleanup'
@@ -374,6 +375,12 @@ const ApiPublicCalendarUpdateEventRoute =
     path: '/api/public/calendar/update-event',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicCalendarVisitQuoteRoute =
+  ApiPublicCalendarVisitQuoteRouteImport.update({
+    id: '/api/public/calendar/visit-quote',
+    path: '/api/public/calendar/visit-quote',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCleanupGroupsRoute = ApiPublicCleanupGroupsRouteImport.update({
   id: '/api/public/cleanup/groups',
   path: '/api/public/cleanup/groups',
@@ -677,6 +684,7 @@ export interface FileRoutesByFullPath {
   '/api/public/calendar/events': typeof ApiPublicCalendarEventsRoute
   '/api/public/calendar/reminders-tick': typeof ApiPublicCalendarRemindersTickRoute
   '/api/public/calendar/update-event': typeof ApiPublicCalendarUpdateEventRoute
+  '/api/public/calendar/visit-quote': typeof ApiPublicCalendarVisitQuoteRoute
   '/api/public/cleanup/groups': typeof ApiPublicCleanupGroupsRoute
   '/api/public/contacts/blacklist-toggle': typeof ApiPublicContactsBlacklistToggleRoute
   '/api/public/contacts/cleanup': typeof ApiPublicContactsCleanupRoute
@@ -773,6 +781,7 @@ export interface FileRoutesByTo {
   '/api/public/calendar/events': typeof ApiPublicCalendarEventsRoute
   '/api/public/calendar/reminders-tick': typeof ApiPublicCalendarRemindersTickRoute
   '/api/public/calendar/update-event': typeof ApiPublicCalendarUpdateEventRoute
+  '/api/public/calendar/visit-quote': typeof ApiPublicCalendarVisitQuoteRoute
   '/api/public/cleanup/groups': typeof ApiPublicCleanupGroupsRoute
   '/api/public/contacts/blacklist-toggle': typeof ApiPublicContactsBlacklistToggleRoute
   '/api/public/contacts/cleanup': typeof ApiPublicContactsCleanupRoute
@@ -871,6 +880,7 @@ export interface FileRoutesById {
   '/api/public/calendar/events': typeof ApiPublicCalendarEventsRoute
   '/api/public/calendar/reminders-tick': typeof ApiPublicCalendarRemindersTickRoute
   '/api/public/calendar/update-event': typeof ApiPublicCalendarUpdateEventRoute
+  '/api/public/calendar/visit-quote': typeof ApiPublicCalendarVisitQuoteRoute
   '/api/public/cleanup/groups': typeof ApiPublicCleanupGroupsRoute
   '/api/public/contacts/blacklist-toggle': typeof ApiPublicContactsBlacklistToggleRoute
   '/api/public/contacts/cleanup': typeof ApiPublicContactsCleanupRoute
@@ -969,6 +979,7 @@ export interface FileRouteTypes {
     | '/api/public/calendar/events'
     | '/api/public/calendar/reminders-tick'
     | '/api/public/calendar/update-event'
+    | '/api/public/calendar/visit-quote'
     | '/api/public/cleanup/groups'
     | '/api/public/contacts/blacklist-toggle'
     | '/api/public/contacts/cleanup'
@@ -1065,6 +1076,7 @@ export interface FileRouteTypes {
     | '/api/public/calendar/events'
     | '/api/public/calendar/reminders-tick'
     | '/api/public/calendar/update-event'
+    | '/api/public/calendar/visit-quote'
     | '/api/public/cleanup/groups'
     | '/api/public/contacts/blacklist-toggle'
     | '/api/public/contacts/cleanup'
@@ -1162,6 +1174,7 @@ export interface FileRouteTypes {
     | '/api/public/calendar/events'
     | '/api/public/calendar/reminders-tick'
     | '/api/public/calendar/update-event'
+    | '/api/public/calendar/visit-quote'
     | '/api/public/cleanup/groups'
     | '/api/public/contacts/blacklist-toggle'
     | '/api/public/contacts/cleanup'
@@ -1242,6 +1255,7 @@ export interface RootRouteChildren {
   ApiPublicCalendarEventsRoute: typeof ApiPublicCalendarEventsRoute
   ApiPublicCalendarRemindersTickRoute: typeof ApiPublicCalendarRemindersTickRoute
   ApiPublicCalendarUpdateEventRoute: typeof ApiPublicCalendarUpdateEventRoute
+  ApiPublicCalendarVisitQuoteRoute: typeof ApiPublicCalendarVisitQuoteRoute
   ApiPublicCleanupGroupsRoute: typeof ApiPublicCleanupGroupsRoute
   ApiPublicContactsBlacklistToggleRoute: typeof ApiPublicContactsBlacklistToggleRoute
   ApiPublicContactsCleanupRoute: typeof ApiPublicContactsCleanupRoute
@@ -1647,6 +1661,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCalendarUpdateEventRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/calendar/visit-quote': {
+      id: '/api/public/calendar/visit-quote'
+      path: '/api/public/calendar/visit-quote'
+      fullPath: '/api/public/calendar/visit-quote'
+      preLoaderRoute: typeof ApiPublicCalendarVisitQuoteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cleanup/groups': {
       id: '/api/public/cleanup/groups'
       path: '/api/public/cleanup/groups'
@@ -2036,6 +2057,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCalendarEventsRoute: ApiPublicCalendarEventsRoute,
   ApiPublicCalendarRemindersTickRoute: ApiPublicCalendarRemindersTickRoute,
   ApiPublicCalendarUpdateEventRoute: ApiPublicCalendarUpdateEventRoute,
+  ApiPublicCalendarVisitQuoteRoute: ApiPublicCalendarVisitQuoteRoute,
   ApiPublicCleanupGroupsRoute: ApiPublicCleanupGroupsRoute,
   ApiPublicContactsBlacklistToggleRoute: ApiPublicContactsBlacklistToggleRoute,
   ApiPublicContactsCleanupRoute: ApiPublicContactsCleanupRoute,
