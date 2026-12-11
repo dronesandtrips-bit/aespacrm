@@ -1,4 +1,4 @@
-import { clientReminderTimes } from "@/lib/reminder-schedule";
+import { clientReminderTimes, ownerReminderTimes } from "@/lib/reminder-schedule";
 // POST /api/public/calendar/create-event
 // Cria um evento no Google Calendar da conta conectada (jehahn38@gmail.com)
 // via Lovable Connector Gateway. Aditivo: não toca em nenhum fluxo existente.
@@ -137,7 +137,7 @@ export const Route = createFileRoute("/api/public/calendar/create-event")({
         const remindAt = parsed.reminderMinutes
           ? new Date(start.getTime() - parsed.reminderMinutes * 60_000)
           : null;
-        if (userId && remindAt && remindAt.getTime() > Date.now()) {
+        if (userId && remindAt && parsed.reminderMinutes) {
           const base = {
             user_id: userId,
             event_id: data?.id ?? null,
@@ -153,12 +153,14 @@ export const Route = createFileRoute("/api/public/calendar/create-event")({
           const rows: any[] = [];
           if (parsed.contactPhone) {
             const clientPhone = parsed.contactPhone.replace(/\D/g, "");
-            for (const t of clientReminderTimes(start, parsed.reminderMinutes!)) {
+            for (const t of clientReminderTimes(start, parsed.reminderMinutes)) {
               rows.push({ ...base, remind_at: t.toISOString(), target: "client", phone: clientPhone });
             }
           }
           if (parsed.ownerPhone) {
-            rows.push({ ...base, target: "owner", phone: parsed.ownerPhone.replace(/\D/g, "") });
+            for (const t of ownerReminderTimes(start, parsed.reminderMinutes)) {
+              rows.push({ ...base, remind_at: t.toISOString(), target: "owner", phone: parsed.ownerPhone.replace(/\D/g, "") });
+            }
           }
           if (rows.length) {
             try {

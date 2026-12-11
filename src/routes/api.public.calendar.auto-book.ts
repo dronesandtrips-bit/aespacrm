@@ -1,4 +1,4 @@
-import { clientReminderTimes } from "@/lib/reminder-schedule";
+import { clientReminderTimes, ownerReminderTimes } from "@/lib/reminder-schedule";
 // POST /api/public/calendar/auto-book
 // Agendamento automático (chamado pelo Robô via x-api-key, ou pelo CRM com JWT
 // para teste). Cria o evento no Google Agenda com o prefixo "(a confirmar)",
@@ -242,7 +242,7 @@ export const Route = createFileRoute("/api/public/calendar/auto-book")({
         };
 
         let remindersCreated = 0;
-        if (remindAt.getTime() > Date.now()) {
+        {
           const rows = [
             // cliente: PAUSADO até você confirmar na Agenda
             ...clientReminderTimes(start, reminderMinutes).map((t) => ({
@@ -252,11 +252,19 @@ export const Route = createFileRoute("/api/public/calendar/auto-book")({
               phone,
               status: "paused",
             })),
-            { ...base, target: "owner", phone: ownerPhone, status: "pending" },
+            ...ownerReminderTimes(start, reminderMinutes).map((t) => ({
+              ...base,
+              remind_at: t.toISOString(),
+              target: "owner",
+              phone: ownerPhone,
+              status: "pending",
+            })),
           ];
-          const { error: insErr } = await sb.from("crm_appointment_reminders").insert(rows);
-          if (insErr) console.error(`[auto-book] lembretes: ${insErr.message}`);
-          else remindersCreated = rows.length;
+          if (rows.length) {
+            const { error: insErr } = await sb.from("crm_appointment_reminders").insert(rows);
+            if (insErr) console.error(`[auto-book] lembretes: ${insErr.message}`);
+            else remindersCreated = rows.length;
+          }
         }
 
         // Aviso imediato ao dono (best-effort)

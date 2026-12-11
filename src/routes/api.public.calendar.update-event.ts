@@ -1,4 +1,4 @@
-import { clientReminderTimes } from "@/lib/reminder-schedule";
+import { clientReminderTimes, ownerReminderTimes } from "@/lib/reminder-schedule";
 // POST /api/public/calendar/update-event
 // Edita um compromisso existente no Google Agenda e reajusta os lembretes
 // pendentes (mantendo a antecedência escolhida originalmente).
@@ -169,8 +169,10 @@ export const Route = createFileRoute("/api/public/calendar/update-event")({
                   rows.push({ ...base, remind_at: t.toISOString(), target: "client", phone: clientPhone });
                 }
               }
-              if (ownerPhone && remindAt.getTime() > Date.now()) {
-                rows.push({ ...base, target: "owner", phone: ownerPhone });
+              if (ownerPhone) {
+                for (const t of ownerReminderTimes(start, minutes)) {
+                  rows.push({ ...base, remind_at: t.toISOString(), target: "owner", phone: ownerPhone });
+                }
               }
               if (rows.length) {
                 const { error: insErr } = await sb

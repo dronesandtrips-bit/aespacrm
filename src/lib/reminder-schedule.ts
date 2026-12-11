@@ -42,3 +42,12 @@ export function clientReminderTimes(start: Date, minutes: number, now: Date = ne
   if (normal.getTime() > now.getTime()) times.push(normal);
   return times;
 }
+
+// Aviso pessoal adicional de 48h; nunca recuperar um horário já passado.
+export function ownerReminderTimes(start: Date, minutes: number, now: Date = new Date()): Date[] {
+  // Normal primeiro preserva a antecedência lida pela tela de edição.
+  const offsets = [...new Set([minutes, 48 * 60])];
+  return offsets
+    .map((offset) => new Date(start.getTime() - offset * 60_000))
+    .filter((time) => time.getTime() > now.getTime());
+}
