@@ -8,13 +8,18 @@
 //    nunca sobrescreve status/conteúdo de mensagens já salvas.
 //  - Exige login do dono da instância (EVOLUTION_OWNER_USER_ID).
 //  - Resposta recuperada de cliente pausa sequências ativas (mesma regra do
-//    webhook). Agendamento/confirmação automáticos NÃO são acionados aqui,
-//    para não agir sobre mensagens atrasadas.
+//    webhook). Confirmação de presença NÃO é acionada aqui; pré-agendamento do Robô
+//    só para mensagens enviadas há até 2h (deduplicado por horário).
 import { createFileRoute } from "@tanstack/react-router";
 import { getSupabaseAdmin, jsonResponse, PUBLIC_CORS, requireUserJwt } from "@/integrations/supabase/server";
 import { isStrictValidPhone, phoneMatchVariants } from "@/lib/phone-validation";
 import { buildLidMap, isGroupChatJid, recoverableRecords, resolveChatJid, unresolvedLids } from "@/lib/evolution-catchup";
 import { detectMessageType } from "@/lib/evolution-message-type";
+import { maybeAutoBookFromBotMessage } from "@/lib/auto-book-from-bot.server";
+
+// Pré-agendamento fechado pelo Robô cujo webhook se perdeu: só aciona para
+// mensagens enviadas há pouco (o detector já evita duplicar por horário).
+const AUTO_BOOK_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
 const INSTANCE = "zapcrm";
 const PAGE_SIZE = 50;
@@ -204,6 +209,27 @@ export const Route = createFileRoute("/api/public/evolution/catch-up")({
             if (error || !inserted?.length) continue;
             imported++;
             contactIds.add(contactId);
+
+            const ageMs = Date.now() - Number(msg.messageTimestamp) * 1000;
+            if (fromMe && !isGroup && parsed.type === "text" && parsed.body && ageMs <= AUTO_BOOK_MAX_AGE_MS) {
+              try {
+                const { data: c } = await sb
+                  .from("crm_contacts")
+                  .select("name, phone_norm")
+                  .eq("id", contactId)
+                  .eq("user_id", ownerUserId)
+                  .maybeSingle();
+                await maybeAutoBookFromBotMessage({
+                  sb,
+                  userId: ownerUserId,
+                  phone: c?.phone_norm ?? jid.split("@")[0].replace(/\D/g, ""),
+                  name: c?.name ?? null,
+                  text: parsed.body,
+                });
+              } catch (e: any) {
+                console.error("[catch-up auto-book]", e?.message ?? String(e));
+              }
+            }
 
             if (!fromMe && !isGroup && !pausedContacts.has(contactId)) {
               pausedContacts.add(contactId);
