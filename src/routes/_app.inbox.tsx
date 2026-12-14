@@ -1642,7 +1642,7 @@ function InboxPage() {
             >
               {/* Header do chat */}
               <div
-                className="min-h-16 flex flex-wrap md:flex-nowrap items-center justify-between gap-y-1 px-2 py-1 md:px-5 md:py-0 shrink-0"
+                className="min-h-16 grid grid-cols-1 md:flex md:flex-nowrap items-center justify-between gap-y-1 px-2 py-1 md:px-5 md:py-0 shrink-0"
                 style={{
                   backgroundColor: "var(--ww-sidebar)",
                   borderBottom: "1px solid var(--ww-border)",
@@ -1730,7 +1730,7 @@ function InboxPage() {
 
                 {/* Ações sobre o contato (espelho da aba Contatos) */}
                 <TooltipProvider delayDuration={150}>
-                  <div className="flex items-center gap-0.5 w-full md:w-auto overflow-x-auto justify-end">
+                  <div className="flex items-center gap-0.5 w-full min-w-0 md:w-auto overflow-x-auto justify-end [&>button]:shrink-0">
                     {!active.isGroup && (
                       <>
                         <Tooltip>
